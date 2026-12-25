@@ -1,0 +1,355 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "q": "is:unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -48,
+        -32
+      ],
+      "id": "c60e54d4-a4f6-4c15-b81f-ab11ec650784",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jvSjz5PH3xNFhpPK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.snippet }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "order",
+              "description": "when any email recieved of text inside new order, need to separate it. ONLY brand-new purchase requests, placing a new order, or sending payment for a new order. Do NOT include complaints, refunds, delivery issues, or questions about existing orders."
+            },
+            {
+              "category": "inquiry",
+              "description": "when any email recieved of text inside Customer complaints, dissatisfaction, refund requests, issues with an existing order, support requests, and general questions about pricing, services, or availability.  need to separate it"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        -32
+      ],
+      "id": "1aa40e65-3921-4678-bc0b-065ac1d19558",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        96,
+        192
+      ],
+      "id": "9e48481d-1469-46fa-b5fd-db9b63e5b303",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "5MOzFjulimXDRpCz",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=you act as copywriter and my personal gmail assistant. u have to reply this email:  {{ $('Gmail Trigger').item.json.snippet }} \nu have to respond in two way one you give subject line and other inner response. Answer the customer's specific question using only the email context; never copy the example wording.\n",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "="
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        528,
+        -128
+      ],
+      "id": "1781062e-e351-457c-807c-72090a4fab6f",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        592,
+        64
+      ],
+      "id": "1fdc5558-5e2a-4472-b19b-2d1070c3ca7a",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "5MOzFjulimXDRpCz",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=",
+        "message": "={{ $json.output.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        880,
+        -128
+      ],
+      "id": "1d47e3ff-d243-42df-8333-519a4453e3ce",
+      "name": "Create a draft",
+      "webhookId": "bb992225-2f1d-4ca7-a0e2-4551cf3b0062",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jvSjz5PH3xNFhpPK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"New Order Confirmation\",\n  \"body\": \"Dear Customer, thank you for your order.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        704,
+        32
+      ],
+      "id": "8da1cefa-659d-4617-84f1-91fd11ae102a",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=you act as copywriter and my personal gmail assistant. u have to reply this email: {{ $('Gmail Trigger').item.json.snippet }}\nu have to respond in two way one you give subject line and other inner response. Answer the customer's specific question using only the email context; never copy the example wording.",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        336,
+        192
+      ],
+      "id": "40f38377-c4a7-4883-ba2b-c2cf118d3f02",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        352,
+        352
+      ],
+      "id": "bbb0de1d-ecda-4527-b39f-aa74af91b522",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "5MOzFjulimXDRpCz",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"subject\": \"Your Inquiry – Pricing & Service Details\",\n  \"body\": \"Hi there,Thank you for reaching out with your question. Here are the details you requested.Please let me know if you have any other questions or would like to get started.\\n\\nBest regards,\\n[Your Name]\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        352
+      ],
+      "id": "e336b498-b1c5-4582-906f-784dcf8fad28",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ $json.output.subject }}",
+        "message": "={{ $json.output.body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        688,
+        192
+      ],
+      "id": "9ddd0349-d1c9-41a9-a895-d3bad6f61093",
+      "name": "Create a draft1",
+      "webhookId": "2f04a291-df86-47fa-a55c-b95cccc641cb",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "jvSjz5PH3xNFhpPK",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Create a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Create a draft1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "881a212c-9e20-49a1-83f3-9ca4f2ab60fd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1ad3b03ea36e71127e894a1e32d5f42cf43225e01bd65e288fc84383c10966cf"
+  },
+  "nodeGroups": [],
+  "id": "yeqelBJjqSXIbVwa",
+  "tags": []
+}
